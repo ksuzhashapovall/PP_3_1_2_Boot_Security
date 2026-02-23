@@ -7,5 +7,6 @@ import java.util.Set;
 public interface RoleService {
     List<Role> getAll();
     Role findByName(String name);
+    Role getById(Long id);
     Set<Role> getDefaultRoles();
 }

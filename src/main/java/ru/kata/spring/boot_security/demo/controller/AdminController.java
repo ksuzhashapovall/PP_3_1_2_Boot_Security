@@ -4,9 +4,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import ru.kata.spring.boot_security.demo.model.Role;
 import ru.kata.spring.boot_security.demo.model.User;
 import ru.kata.spring.boot_security.demo.service.RoleService;
 import ru.kata.spring.boot_security.demo.service.UserService;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/admin")
@@ -36,42 +42,122 @@ public class AdminController {
 
     @PostMapping("/add")
     public String addUser(@ModelAttribute("user") User user,
-                          @RequestParam(value = "roles", required = false) String[] roles) {
-        if (roles != null) {
-            // Преобразуем массив строк в Set<Role>
-            for (String roleName : roles) {
-                user.getRoles().add(roleService.findByName(roleName));
+                          @RequestParam(value = "roles", required = false) Long[] roleIds,
+                          RedirectAttributes redirectAttributes) {
+        try {
+            System.out.println("=== Adding user ===");
+            System.out.println("Username: " + user.getUsername());
+            System.out.println("Password: " + user.getPassword());
+            System.out.println("Email: " + user.getEmail());
+            System.out.println("Age: " + user.getAge());
+            System.out.println("Role IDs: " + Arrays.toString(roleIds));
+
+            Set<Role> roleSet = new HashSet<>();
+            if (roleIds != null) {
+                for (Long roleId : roleIds) {
+                    Role role = roleService.getById(roleId);
+                    if (role != null) {
+                        roleSet.add(role);
+                    }
+                }
             }
-        } else {
-            user.setRoles(roleService.getDefaultRoles());
+
+            if (roleSet.isEmpty()) {
+                roleSet = roleService.getDefaultRoles();
+            }
+
+            user.setRoles(roleSet);
+            userService.add(user);
+            redirectAttributes.addFlashAttribute("success", "User added successfully!");
+            return "redirect:/admin";
+        } catch (Exception e) {
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("error", "Error: " + e.getMessage());
+            return "redirect:/admin/add";
         }
-        userService.add(user);
-        return "redirect:/admin";
     }
 
     @GetMapping("/edit")
     public String showEditForm(@RequestParam("id") Long id, Model model) {
-        model.addAttribute("user", userService.getById(id));
-        model.addAttribute("roles", roleService.getAll());
-        return "user-form";
+        try {
+            User user = userService.getById(id);
+            if (user == null) {
+                return "redirect:/admin";
+            }
+            model.addAttribute("user", user);
+            model.addAttribute("roles", roleService.getAll());
+            return "user-form";
+        } catch (Exception e) {
+            return "redirect:/admin";
+        }
     }
 
     @PostMapping("/update")
     public String updateUser(@ModelAttribute("user") User user,
-                             @RequestParam(value = "roles", required = false) String[] roles) {
-        if (roles != null) {
-            user.getRoles().clear();
-            for (String roleName : roles) {
-                user.getRoles().add(roleService.findByName(roleName));
+                             @RequestParam(value = "roles", required = false) Long[] roleIds,
+                             RedirectAttributes redirectAttributes) {
+        try {
+            System.out.println("=== Updating user ===");
+            System.out.println("User ID: " + user.getId());
+            System.out.println("Username: " + user.getUsername());
+            System.out.println("Email: " + user.getEmail());
+            System.out.println("Age: " + user.getAge());
+            System.out.println("Role IDs: " + Arrays.toString(roleIds));
+
+            Set<Role> roleSet = new HashSet<>();
+            if (roleIds != null && roleIds.length > 0) {
+                for (Long roleId : roleIds) {
+                    Role role = roleService.getById(roleId);
+                    if (role != null) {
+                        roleSet.add(role);
+                        System.out.println("Added role: " + role.getName() + " (ID: " + role.getId() + ")");
+                    }
+                }
             }
+
+            if (roleSet.isEmpty()) {
+                System.out.println("No roles selected, using existing roles or default");
+            }
+
+            user.setRoles(roleSet);
+            userService.update(user);
+            redirectAttributes.addFlashAttribute("success", "User updated successfully!");
+            return "redirect:/admin";
+        } catch (Exception e) {
+            System.err.println("Error updating user: " + e.getMessage());
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("error", "Error: " + e.getMessage());
+            return "redirect:/admin/edit?id=" + user.getId();
         }
-        userService.update(user);
-        return "redirect:/admin";
     }
 
     @PostMapping("/delete")
-    public String deleteUser(@RequestParam("id") Long id) {
-        userService.delete(id);
+    public String deleteUser(@RequestParam("id") Long id, RedirectAttributes redirectAttributes) {
+        try {
+            userService.delete(id);
+            redirectAttributes.addFlashAttribute("success", "User deleted successfully!");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error deleting user: " + e.getMessage());
+        }
         return "redirect:/admin";
+    }
+
+    private Set<Role> getRolesFromRequest(String[] roles) {
+        Set<Role> roleSet = new HashSet<>();
+        if (roles != null) {
+            for (String roleName : roles) {
+                System.out.println("Processing role: " + roleName);
+                Role role = roleService.findByName(roleName);
+                if (role != null) {
+                    roleSet.add(role);
+                }
+            }
+        }
+
+        if (roleSet.isEmpty()) {
+            roleSet = roleService.getDefaultRoles();
+        }
+
+        return roleSet;
     }
 }

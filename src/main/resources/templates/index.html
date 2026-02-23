@@ -4,12 +4,50 @@
     <meta charset="UTF-8">
     <title>Welcome</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; text-align: center; padding-top: 50px; }
-        h1 { color: #4CAF50; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .welcome-container {
+            text-align: center;
+            background-color: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+        p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        a {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        a:hover {
+            background-color: #45a049;
+        }
     </style>
 </head>
 <body>
-<h1>Welcome to the Application</h1>
-<p>Please <a href="/login">login</a> to continue.</p>
+<div class="welcome-container">
+    <h1>Welcome to the Application</h1>
+    <p>Please login to continue</p>
+    <a href="/login">Login</a>
+</div>
 </body>
 </html>
